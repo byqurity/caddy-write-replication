@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>write_replication Status</title>
+    <style>{{.CSS}}</style>
+  </head>
+  <body data-admin-path="{{.Status.AdminPath}}">
+    <div class="shell">
+      <header class="page-head">
+        <div>
+          <div class="eyebrow">Status overview</div>
+          <h1>Queue, pending status and upstream state</h1>
+        </div>
+        <div class="head-meta">
+          <span>Generated {{.Status.GeneratedAt.Format "2006-01-02 15:04:05 MST"}}</span>
+        </div>
+      </header>
+
+      <section class="cards">
+        <article class="card">
+          <div class="card__icon card__icon--blue">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v4H4zm0 5h16v4H4zm0 5h16v4H4z"/></svg>
+          </div>
+          <div>
+            <span class="card__label">Total jobs</span>
+            <strong class="card__value">{{.Status.Summary.TotalJobs}}</strong>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card__icon card__icon--amber">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l10 18H2L12 3zm1 12h-2v2h2v-2zm0-6h-2v5h2V9z"/></svg>
+          </div>
+          <div>
+            <span class="card__label">Pending jobs</span>
+            <strong class="card__value">{{.Status.Summary.PendingJobs}}</strong>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card__icon card__icon--green">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 16.2L5.3 12l-1.4 1.4 5.6 5.6L20.1 8.4 18.7 7z"/></svg>
+          </div>
+          <div>
+            <span class="card__label">Completed targets</span>
+            <strong class="card__value">{{.Status.Summary.DoneTargets}}</strong>
+          </div>
+        </article>
+        <article class="card">
+          <div class="card__icon card__icon--violet">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 100 10 5 5 0 000-10zm0-5l2.1 3.9 4.4.6-3.2 3.1.8 4.4L12 12l-4.1 2 .8-4.4L5.5 6.5l4.4-.6L12 2z"/></svg>
+          </div>
+          <div>
+            <span class="card__label">Upstreams</span>
+            <strong class="card__value">{{.Status.UpstreamCount}}</strong>
+          </div>
+        </article>
+        <article class="card card--wide">
+          <div class="card__icon card__icon--slate">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zm2 2v6h14V9zm1-5h12v2H6z"/></svg>
+          </div>
+          <div>
+            <span class="card__label">Queue directory</span>
+            <strong class="card__path">{{.Status.QueueDir}}</strong>
+          </div>
+        </article>
+      </section>
+
+      <section class="panel panel--upstreams">
+        <div class="panel__head">
+          <h2>Upstream targets</h2>
+          <span>{{.Status.UpstreamCount}} actively configured</span>
+        </div>
+        <div class="upstream-grid">
+          {{range .Status.Upstreams}}
+          <article class="upstream-card {{if .Healthy}}upstream-card--up{{else}}upstream-card--down{{end}}">
+            <div class="upstream-card__head">
+              <span class="upstream-state {{if .Healthy}}upstream-state--up{{else}}upstream-state--down{{end}}">
+                {{.State}}
+              </span>
+            </div>
+            <code>{{.URL}}</code>
+            {{if .Error}}
+            <p>{{.Error}}</p>
+            {{end}}
+          </article>
+          {{end}}
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel__head">
+          <h2>Jobs</h2>
+          <span>{{.Status.Summary.TotalJobs}} open</span>
+        </div>
+
+        {{if .Status.Jobs}}
+        <div class="jobs">
+          {{range .Status.Jobs}}
+          <article class="job" data-job-id="{{.ID}}">
+            <div class="job__main">
+              <div class="job__title">
+                <span class="job__method">{{.Method}}</span>
+                <code>{{.Path}}</code>
+              </div>
+              <div class="job__meta">
+                {{if .PendingTargets}}
+                <span class="pill pill--pending">pending</span>
+                {{else}}
+                <span class="pill pill--done">done</span>
+                {{end}}
+                {{if .Locked}}
+                <span class="pill pill--locked">locked</span>
+                {{end}}
+                <span class="pill pill--soft">{{len .Targets}} targets</span>
+              </div>
+            </div>
+            <div class="job__targets">
+              {{range $upstream, $state := .Targets}}
+              <span class="target {{if eq $state "done"}}target--done{{else}}target--pending{{end}}">
+                <strong>{{$state}}</strong>
+                <span>{{$upstream}}</span>
+              </span>
+              {{end}}
+            </div>
+            <div class="job__actions">
+              <span class="job__updated">Updated {{.Updated.Format "15:04:05"}}</span>
+              <button class="details-button" type="button" data-job-id="{{.ID}}">
+                Load details
+              </button>
+            </div>
+            <div class="job__details" id="details-{{.ID}}" hidden>
+              <div class="job__details-inner">
+                <div class="details-loading">Loading file size and queue info ...</div>
+              </div>
+            </div>
+          </article>
+          {{end}}
+        </div>
+        {{else}}
+        <div class="empty">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V5a2 2 0 00-2-2zm-3 9H8v-2h8v2zm0 4H8v-2h8v2zm0-8H8V6h8v2z"/></svg>
+          <div>
+            <strong>No open jobs</strong>
+            <p>The queue is currently empty.</p>
+          </div>
+        </div>
+        {{end}}
+      </section>
+    </div>
+    <script>{{.JS}}</script>
+  </body>
+</html>
